@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
 import { 
-  X, Save, Play, Terminal, Code2, Sparkles, Layers, Sliders, Palette, Clock, Check
+  X, Save, Play, Terminal, Code2, Sparkles, Layers, Sliders, Palette, Clock, Check, Trash2
 } from 'lucide-react';
 import { TouchBarWidget, WidgetActionType } from '../types';
 
 interface WidgetEditorModalProps {
   widget: TouchBarWidget;
   onSave: (updated: TouchBarWidget) => void;
+  onDelete?: (widgetId: string) => void;
   onClose: () => void;
 }
 
 export const WidgetEditorModal: React.FC<WidgetEditorModalProps> = ({
   widget,
   onSave,
+  onDelete,
   onClose
 }) => {
   const [formData, setFormData] = useState<TouchBarWidget>({ ...widget });
@@ -35,6 +37,14 @@ export const WidgetEditorModal: React.FC<WidgetEditorModalProps> = ({
     onSave(formData);
     onClose();
   };
+
+  const handleDelete = () => {
+    if (onDelete) {
+      onDelete(formData.id);
+    }
+    onClose();
+  };
+
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -363,20 +373,32 @@ export const WidgetEditorModal: React.FC<WidgetEditorModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-[#2C2C2E] flex items-center justify-end gap-3 bg-[#0D0D0D]">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-[#2C2C2E] text-[#8E8E93] hover:text-white hover:bg-[#1C1C1E] transition text-xs font-bold"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            className="px-5 py-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white font-extrabold flex items-center gap-1.5 transition text-xs shadow-md shadow-blue-500/20 active:scale-95"
-          >
-            <Check className="w-4 h-4 stroke-[2.5]" />
-            <span>Apply Changes</span>
-          </button>
+        <div className="px-6 py-4 border-t border-[#2C2C2E] flex items-center justify-between gap-3 bg-[#0D0D0D]">
+          {onDelete ? (
+            <button
+              onClick={handleDelete}
+              className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition text-xs font-bold flex items-center gap-1.5"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Delete Widget</span>
+            </button>
+          ) : <div />}
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-[#2C2C2E] text-[#8E8E93] hover:text-white hover:bg-[#1C1C1E] transition text-xs font-bold"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              className="px-5 py-2 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white font-extrabold flex items-center gap-1.5 transition text-xs shadow-md shadow-blue-500/20 active:scale-95"
+            >
+              <Check className="w-4 h-4 stroke-[2.5]" />
+              <span>Apply Changes</span>
+            </button>
+          </div>
         </div>
 
       </div>

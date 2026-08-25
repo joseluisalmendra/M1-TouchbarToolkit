@@ -99,6 +99,53 @@ ${viewCreation}`;
 
 import AppKit
 import Foundation
+import ObjectiveC
+
+// Bridge for private NSTouchBar system modal APIs (allows global presentation over all apps)
+extension NSTouchBar {
+    static func presentGlobalTouchBar(_ touchBar: NSTouchBar) {
+        // Selector 1: presentSystemModalTouchBar:systemTrayItemIdentifier:
+        let sel1 = NSSelectorFromString("presentSystemModalTouchBar:systemTrayItemIdentifier:")
+        if (NSTouchBar.self as AnyObject).responds(to: sel1) {
+            _ = (NSTouchBar.self as AnyObject).perform(sel1, with: touchBar, with: nil)
+            return
+        }
+
+        // Selector 2: presentSystemModalFunctionBar:systemTrayItemIdentifier:
+        let sel2 = NSSelectorFromString("presentSystemModalFunctionBar:systemTrayItemIdentifier:")
+        if (NSTouchBar.self as AnyObject).responds(to: sel2) {
+            _ = (NSTouchBar.self as AnyObject).perform(sel2, with: touchBar, with: nil)
+            return
+        }
+
+        // Selector 3: Placement variant presentSystemModalTouchBar:placement:systemTrayItemIdentifier:
+        let sel3 = NSSelectorFromString("presentSystemModalTouchBar:placement:systemTrayItemIdentifier:")
+        if let method = class_getClassMethod(NSTouchBar.self, sel3) {
+            typealias Signature = @convention(c) (AnyClass, Selector, AnyObject, Int64, AnyObject?) -> Void
+            let imp = method_getImplementation(method)
+            let callable = unsafeBitCast(imp, to: Signature.self)
+            callable(NSTouchBar.self, sel3, touchBar, 1, nil)
+            return
+        }
+
+        // Fallback: App-level TouchBar
+        NSApplication.shared.touchBar = touchBar
+    }
+
+    static func dismissGlobalTouchBar(_ touchBar: NSTouchBar) {
+        let sel1 = NSSelectorFromString("dismissSystemModalTouchBar:")
+        if (NSTouchBar.self as AnyObject).responds(to: sel1) {
+            _ = (NSTouchBar.self as AnyObject).perform(sel1, with: touchBar)
+        }
+        let sel2 = NSSelectorFromString("dismissSystemModalFunctionBar:")
+        if (NSTouchBar.self as AnyObject).responds(to: sel2) {
+            _ = (NSTouchBar.self as AnyObject).perform(sel2, with: touchBar)
+        }
+        if NSApplication.shared.touchBar == touchBar {
+            NSApplication.shared.touchBar = nil
+        }
+    }
+}
 
 extension NSTouchBarItem.Identifier {
 ${widgetIdentifiers}
@@ -198,16 +245,19 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         statusItem?.menu = menu
 
         // Present Custom TouchBar system-wide
-        NSTouchBar.presentSystemModalTouchBar(makeTouchBar(), systemTrayItemIdentifier: nil)
+        let tb = makeTouchBar()
+        self.touchBar = tb
+        NSTouchBar.presentGlobalTouchBar(tb)
     }
 
     @objc func toggleTouchBar() {
         if let tb = self.touchBar {
-            NSTouchBar.dismissSystemModalTouchBar(tb)
+            NSTouchBar.dismissGlobalTouchBar(tb)
             self.touchBar = nil
         } else {
-            self.touchBar = makeTouchBar()
-            NSTouchBar.presentSystemModalTouchBar(self.touchBar!, systemTrayItemIdentifier: nil)
+            let tb = makeTouchBar()
+            self.touchBar = tb
+            NSTouchBar.presentGlobalTouchBar(tb)
         }
     }
 
