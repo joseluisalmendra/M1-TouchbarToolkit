@@ -1,0 +1,6 @@
+{
+  "name": "TouchBar Studio",
+  "description": "Offline macOS TouchBar designer, live simulator, widget workflow builder, and native Swift/MTMR/BTT configuration exporter for M1 & Intel MacBooks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
